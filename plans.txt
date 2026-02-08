@@ -1,0 +1,11 @@
+Generate random point within arbitrary polygon:
+1. Triangulate the polygon (n being num of sides, the polygon will have n-2 triangles)
+while n >= 3:
+connect 3 together and add to triangles. remove 2 (ear tip).
+2. Calculate the area of each triangle - for loop of 1 / 2 * b * h
+maintain an array of Triangle objects which hold 3 Vector2
+3. Select a random triangle with probability proportional to its area
+4. Generate a random point inside of the triangle: 
+r1 = sqrt(random(0,1))
+r2 = random(0,1)
+point = (1 - r1) * A + r1 * (1 - r2) * B + r1 * r2 * C
