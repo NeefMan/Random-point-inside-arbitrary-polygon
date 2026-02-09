@@ -1,6 +1,5 @@
 import pygame as pg
 import random
-import math
 
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 800
@@ -10,6 +9,7 @@ POINT_COLOR = "black"
 POINT_RADIUS = 5
 LINE_COLOR = "black"
 TRIANGLE_EDGE_COLOR = "red"
+N_RANDOM_POINTS = 100
 
 pg.init()
 screen = pg.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -35,9 +35,6 @@ class Node:
         self.next = None
         self.prev = None
 
-triangles = []
-polygon = []
-
 def draw_border():
     length = len(polygon)
     for i in range(length):
@@ -46,7 +43,6 @@ def draw_border():
         pg.draw.line(screen, LINE_COLOR, a, b)
 
 def triangulate():
-    global head
     head = Node(polygon[0])
     current = head
 
@@ -71,35 +67,35 @@ def triangulate():
         b = a.next
         c = b.next
 
-def printLL():
-    i = len(polygon)
-    node = head
-    print("Head")
-    while i > 0:
-        i -= 1
-        print(node.data)
-        node = node.next
-    print("tail")
-    print()
-
-def generate_ran_point():
+def generate_random_point():
     weights = [triangle.area for triangle in triangles]
     triangle = random.choices(triangles, weights)[0]
-    r1 = math.sqrt(random.random())
-    r2 = random.random()
-    global ran_point
-    x = (1 - r1) * triangle.a.x + r1 * (1 - r2) * triangle.b.x + r1 * r2 * triangle.c.x
-    y = (1 - r1) * triangle.a.y + r1 * (1 - r2) * triangle.b.y + r1 * r2 * triangle.c.y
-    ran_point = x, y
+    u1 = random.random()
+    u2 = random.random()
+    if u1 + u2 > 1:
+        u1 = 1 - u1
+        u2 = 1 - u2
+    na = triangle.a - triangle.c
+    nb = triangle.b - triangle.c
+    return na * u1 + nb * u2 + triangle.c
 
-border = False
-running = True
-is_triangulated = False
-has_ran_point = False
-while running:
-    clock.tick(FPS)
-    screen.fill(BACKGROUND)
+def draw_polygon():
+    draw_border()
+    for point in polygon:
+        pg.draw.circle(screen, POINT_COLOR, point, POINT_RADIUS)
 
+def draw_triangles():
+    for triangle in triangles:
+        pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.a, triangle.b)
+        pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.b, triangle.c)
+        pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.c, triangle.a)
+
+def draw_points():
+    for point in points:
+        pg.draw.circle(screen, "red", point, POINT_RADIUS)
+
+def handle_events():
+    global triangles, polygon, points, has_border, running
     for event in pg.event.get():
         if event.type == pg.QUIT:
             running = False
@@ -109,29 +105,30 @@ while running:
         if event.type == pg.KEYDOWN:
             if event.key == pg.K_SPACE:
                 if len(polygon) >= 3:
-                    border = True
-                    is_triangulated = True
                     triangulate()
+                    has_border = True
             if event.key == pg.K_p:
-                generate_ran_point()
-                has_ran_point = True
+                for i in range(N_RANDOM_POINTS):
+                    points.append(generate_random_point())
             if event.key == pg.K_r:
-                border = False
+                has_border = False
                 polygon = []
                 triangles = []
-                head = Node()
-                has_ran_point = False
+                points = []
+                
+triangles = []
+polygon = []
+points = []
+has_border = False
+running = True
+while running:
+    clock.tick(FPS)
+    screen.fill(BACKGROUND)
     
-    for point in polygon:
-        pg.draw.circle(screen, POINT_COLOR, point, POINT_RADIUS)
-    if border:
-        draw_border()
-    if is_triangulated:
-        for triangle in triangles:
-            pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.a, triangle.b)
-            pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.b, triangle.c)
-            pg.draw.line(screen, TRIANGLE_EDGE_COLOR, triangle.c, triangle.a)
-    if has_ran_point:
-        pg.draw.circle(screen, "red", ran_point, POINT_RADIUS)
+    handle_events()
+
+    draw_polygon()
+    draw_triangles()
+    draw_points()
 
     pg.display.flip()
